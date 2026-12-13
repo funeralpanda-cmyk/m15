@@ -2,7 +2,9 @@
 
 ペガスス座の球状星団 M15（NGC 7078）の方向にある 144,833 光源を描いたインタラクティブな星図です。
 
-![M15 の近赤外線の想像図](assets/preview.jpg)
+[星図を開く](https://funeralpanda-cmyk.github.io/m15/)　｜　[中心の星の密度を見る](https://funeralpanda-cmyk.github.io/m15/?id=169912&x=0.5&y=0.5&z=4.4&layer=density)
+
+[![M15 の近赤外線の想像図](assets/preview.jpg)](https://funeralpanda-cmyk.github.io/m15/)
 
 ## 星図を楽しむ
 
@@ -21,7 +23,7 @@
 python3 -m http.server 3000 --bind 127.0.0.1
 ```
 
-静的サイトとして配信できます。ビルドや外部 API は不要です。GitHub Pages の公開元には main ブランチの /（root）を指定します。
+静的サイトとして配信できます。ビルドや外部 API は不要です。このサイトの GitHub Pages 公開元は `gh-pages` ブランチのルートです。更新時は `main` で動作確認後、同じコミットを `gh-pages` に反映します。
 
 オフライン版の ZIP は `python3 tools/offline.py` で親フォルダに生成できます。オフライン版では ZIP をすべて展開して m15/index.html を直接開いてください。星の選択状態は URL の末尾に記録できます。
 
