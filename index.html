@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#080e18">
+<title>星のほどけるところ ｜ 球状星団 M15</title>
+<meta name="description" content="ハッブル宇宙望遠鏡の星表をもとに、C++ で描いた M15 の近赤外線の想像図。14万個の星から気になる一つを選んで、色温度や密度を調べてみましょう。">
+<meta property="og:title" content="星のほどけるところ ｜ 球状星団 M15">
+<meta property="og:description" content="ハッブル宇宙望遠鏡の星表から描いた、14万個の星を巡る星図。">
+<meta property="og:image" content="https://funeralpanda-cmyk.github.io/m15/assets/preview.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/orbit.svg">
+<link rel="stylesheet" href="sky.css">
+<link rel="preload" href="assets/preview.jpg" as="image">
+<script src="viewer.js" defer></script>
+</head>
+<body>
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+<symbol id="i-heat" viewBox="0 0 24 24"><path d="M9 5C3 6 0 16 6 20c4 3 8-1 12-2 6-2 4-10 1-13-2-2-6-3-10 0Zm1 3c-5 2-5 11 1 9 3-1 8-2 7-6s-5-5-8-3Zm1 3c-2 1-1 4 1 3s3-2 2-3-2-1-3 0Z"/></symbol>
+<symbol id="i-stars" viewBox="0 0 24 24"><path d="M10 3q.7 9 8 10-7.3 1-8 9-.7-8-8-9 7.3-1 8-10ZM18 2v6m-3-3h6m-2 12v4m-2-2h4"/></symbol>
+<symbol id="i-expand" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M9 20H4v-5m11 5h5v-5"/></symbol>
+<symbol id="i-collapse" viewBox="0 0 24 24"><path d="M4 9h5V4m11 5h-5V4M4 15h5v5m11-5h-5v5"/></symbol>
+<symbol id="i-link" viewBox="0 0 24 24"><path d="m10 13 4-4M9 8l3-3a5 5 0 0 1 7 7l-3 3m-1 1-3 3a5 5 0 0 1-7-7l3-3" transform="rotate(0 12 12)"/><path d="m9 15 6-6"/></symbol>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M4 10a8.2 8.2 0 1 1 1.5 7M4 4v6h6"/></symbol>
+<symbol id="i-select" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.8"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/></symbol>
+<symbol id="i-mouse" viewBox="0 0 24 24"><rect x="5.5" y="2" rx="6.5" width="13" height="20"/><path d="M12 6v4"/></symbol>
+<symbol id="i-right" viewBox="0 0 24 24"><path d="M3 12h17m-6-6 6 6-6 6"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="M5 12l7-7 7 7m-7-7v15"/></symbol>
+<symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6q-5-3-10-1v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></symbol>
+<symbol id="i-cross" viewBox="0 0 24 24"><path d="M4 4l16 16M4 20 20 4"/></symbol>
+</svg>
+<header id="top"><div class="width mast">
+<a href="#top" class="brand"><img src="assets/orbit.svg" width="44" height="44" alt=""><h1>星のほどけるところ</h1></a>
+<nav aria-label="ページ内"><a href="#top" aria-current="location">星図</a><a href="#notes">観察ノート</a><a href="#process">描画のしくみ</a><a href="#data"><svg><use href="#i-download"/></svg>ダウンロード</a></nav>
+</div></header>
+<main class="width">
+<section class="viewer" id="map" aria-label="星図を探る">
+<div class="scope">
+ <div id="frame">
+ <canvas id="sky" tabindex="0" role="img" aria-label="M15の星図。クリックまたはタップで星を選択。方向キーで移動、プラスとマイナスで拡大縮小、Enterで中央の星を選択。"></canvas>
+ <span id="aim" hidden></span>
+ <div class="switch glass" role="group" aria-label="表示の切り替え">
+  <button id="ir" aria-pressed="true"><svg><use href="#i-stars"/></svg>近赤外線</button>
+  <button id="density" aria-pressed="false"><svg><use href="#i-heat"/></svg>星の密度</button>
+ </div>
+ <button id="expand" class="glass" aria-label="星図を広げる" title="星図を広げる"><svg><use href="#i-expand"/></svg></button>
+ <div id="legend" class="glass" hidden><div style="grid-column:1/-1">個 / 平方秒角　(I &lt; 18)</div><i></i><span>0</span><span>0.2</span><span>1</span><span>5.2</span></div>
+ <div class="ruler"><span id="angle">10″</span><b></b></div>
+ <div class="zoom glass">
+  <button aria-label="縮小" id="minus">−</button><output id="mag">1.0×</output><button aria-label="拡大" id="plus">＋</button><button id="reset" title="全体に戻る" aria-label="全体に戻る"><svg><use href="#i-home"/></svg></button>
+ </div>
+ <div id="status" role="status">星表を読み込み中…</div>
+ <div id="largeRead" class="glass" hidden></div>
+ </div>
+ <div class="caption"><span><svg><use href="#i-mouse"/></svg>星を選んで詳細を表示<span class="optional">　・　ドラッグで移動　・　スクロールで拡大縮小</span></span><span><span class="optional" id="kind">近赤外線の推定図　/　</span>144,833 光源</span></div>
+</div>
+<aside>
+ <div class="intro">
+  <div class="object"><h2>M15</h2><span>NGC 7078</span></div>
+  <p>ペガスス座の球状星団</p>
+ </div>
+ <div class="targets">
+  <h3>見どころ</h3>
+  <div class="presets">
+  <button data-star="169912" data-mag="4.4"><img src="assets/centre.jpg" alt="">星団の中心</button>
+  <button data-star="229666" data-mag="3.0"><img src="assets/amber.jpg" alt="">琥珀色の星</button>
+  <button data-star="179947" data-mag="3.5"><img src="assets/blue.jpg" alt="">青白い星</button>
+  </div>
+ </div>
+ <div class="readings" aria-live="polite">
+  <div class="row"><h3><svg><use href="#i-select"/></svg>選択中の星</h3><span id="starNo"></span></div>
+  <div class="spectrum">
+   <div class="row"><span>推定色温度</span><div><strong id="temp">—</strong> K</div></div>
+   <div class="track"><i id="tick"></i></div>
+   <div class="row labels"><span>2,500 K</span><span>10,000 K 以上</span></div>
+  </div>
+  <dl class="measures">
+   <div><dt>周囲の星の密度</dt><dd><b id="rho">—</b> 個 / 平方秒角</dd></div>
+   <div><dt>V 等級</dt><dd id="vMag">—</dd></div>
+   <div><dt>I 等級</dt><dd id="iMag">—</dd></div>
+  </dl>
+ </div>
+ <button id="share"><svg><use href="#i-link"/></svg><span>この眺めのリンクをコピー</span></button>
+ <input readonly id="address" hidden aria-label="共有するURL">
+</aside>
+</section>
+<noscript>この星図を操作するには JavaScript を有効にしてください。</noscript>
+<section class="notes section" id="notes">
+<div>
+<h2>観察ノート</h2>
+<p>私は、M15 の中心にある小さな隙間が好きです。遠くからだと、青白い星が一つの光の球を作っているように見えます。「星団の中心」を押すと、その光が一粒ずつにほどけます。琥珀色の星が列を作り、すぐそばには空の暗さが残っています。</p>
+<p>同じ場所で密度に切り替えてみてください。ひときわ明るい星の少し右に、いちばん星の混み合うところが見えてきます。</p>
+<button class="text" id="compare">中心の密度を見る <svg><use href="#i-up"/></svg></button>
+</div>
+<div class="profile">
+<h3>中心からの距離と星の密度</h3>
+<p>明るい星に絞ると、中心の半径 5 秒角の範囲は、45〜60 秒角の環に比べて約 39 倍の密度です。</p>
+<div class="barplot" aria-label="中心からの距離ごとの面密度">
+<div>0 – 5″<i style="--w:100%"></i><b>4.138</b></div>
+<div>5 – 15″<i style="--w:32.11%"></i><b>1.329</b></div>
+<div>15 – 30″<i style="--w:12.27%"></i><b>0.508</b></div>
+<div>30 – 45″<i style="--w:5.23%"></i><b>0.216</b></div>
+<div>45 – 60″<i style="--w:2.59%"></i><b>0.107</b></div>
+</div>
+<small>I 等級が 18 より明るい光源の数（個 / 平方秒角）</small>
+</div>
+</section>
+<section id="process" class="section">
+<h2>描画のしくみ</h2>
+<p>ハッブル宇宙望遠鏡の星表から、C++ で近赤外線の眺めを想像しました。中心部の同じ範囲で、光を重ねる過程をたどれます。</p>
+<div class="steps" role="group" aria-label="描画の段階">
+<button aria-pressed="true">位置</button><button aria-pressed="false">色温度</button><button aria-pressed="false">光の重なり</button><button aria-pressed="false">回折光</button>
+</div>
+<div class="workbench">
+<img id="stage" width="960" height="600" alt="各星の位置" loading="lazy" src="assets/step1.jpg">
+<div aria-live="polite">
+<h3 id="stepTitle">星表の座標を写す</h3>
+<p id="stepText">赤経・赤緯を星団の中心からの角距離に変換し、16° 回転します。白い点が一つの光源です。</p>
+<pre tabindex="0"><code id="code"></code></pre>
+<a class="text" href="m15.cpp" download>m15.cpp <svg><use href="#i-download"/></svg></a>
+</div>
+</div>
+<details><summary>観測値と推定の違いについて</summary>
+<p>宇宙望遠鏡科学研究所の <a href="https://archive.stsci.edu/pub/hlsp/acsggct/ngc7078/">HST / ACS 球状星団サーベイ</a>の 270,678 光源から、測光品質と色の条件で 243,075 光源を採用しました。広い星図の画角は 157 × 117.75 秒角です。V・I 等級は星表に記載された地上測光系への換算値です。</p>
+<p>星間赤化 E(B−V) を一律 0.10 等とし、黒体の放射強度比から色温度を 2,500〜40,000 K の範囲で推定しました。中央値は約 5,136 K です。1.05、1.65、2.40 µm の推定光量に青・緑・赤を割り当てた疑似カラーで、温度差や光条を強調しています。実際の赤外線写真や分光測定とは異なります。</p>
+<p>局所密度は I &lt; 18 の光源を標準偏差 2.2 秒角のガウス関数で平滑化した値です。手前や背景の星も入り、混み合う場所には未検出の星もあります。星図の密度表示には対数目盛を使用しています。</p>
+</details>
+</section>
+<section class="section downloads" id="data">
+<div><h2>ダウンロード</h2><p>星図を手元に残したり、星表から描き直したりできます。</p></div>
+<div class="files">
+<a href="assets/sky.webp" download="M15.webp">星図 <span>5,120 × 3,840　WebP</span><svg><use href="#i-download"/></svg></a>
+<a href="assets/core.webp" download="M15-core.webp">中心部 <span>3,840 × 2,880　WebP</span><svg><use href="#i-download"/></svg></a>
+<a href="M15-source.zip" download>星表・計算結果・C++ <span>ZIP　21 MB</span><svg><use href="#i-download"/></svg></a>
+</div>
+</section>
+</main>
+<footer class="width"><span>出典　<a href="https://archive.stsci.edu/pub/hlsp/acsggct/">HST / ACS Globular Cluster Survey</a>　・　<a href="https://doi.org/10.1088/0004-6256/135/6/2055">Anderson et al. (2008)</a></span><a href="#top">星図へ戻る <svg><use href="#i-up"/></svg></a></footer>
+</body>
+</html>
